@@ -1,0 +1,151 @@
+name: Terraform
+
+# GitHub Actions version of the old GitLab pipeline:
+#   Validate -> Plan (pull requests) -> Apply (merge to main, after approval) -> Destroy (manual only)
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["Infrastructure/main/**", ".github/workflows/terraform.yml"]
+  push:
+    branches: [main]
+    paths: ["Infrastructure/main/**", ".github/workflows/terraform.yml"]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What to run"
+        type: choice
+        options: [plan, destroy]
+        default: plan
+
+permissions:
+  id-token: write # lets the job ask AWS for short-lived credentials (OIDC), no stored keys
+  contents: read
+  pull-requests: write # lets the plan job comment on the pull request
+
+env:
+  TF_VERSION: "1.10.5"
+  TF_DIR: Infrastructure/main
+  TF_VAR_FILE: production.tfvars
+  AWS_REGION: eu-west-1
+
+concurrency:
+  group: terraform-production # one run at a time against the state
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.TF_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+      - run: terraform fmt -check -recursive
+        continue-on-error: true
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  plan:
+    name: Plan
+    needs: validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.TF_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_PROD }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Init (S3 state backend)
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=intentguard/production.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="use_lockfile=true"
+      - name: Plan
+        run: terraform plan -var-file=${{ env.TF_VAR_FILE }} -lock=false -out=plan.cache -no-color
+      - name: Summarise the plan
+        run: |
+          terraform show -json plan.cache > tfplan.json
+          jq -r '([.resource_changes[].change.actions?] | flatten) as $a
+                 | "create: \($a|map(select(.=="create"))|length), update: \($a|map(select(.=="update"))|length), delete: \($a|map(select(.=="delete"))|length)"' tfplan.json | tee summary.txt
+      - name: Comment the summary on the pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const summary = fs.readFileSync(`${process.env.TF_DIR}/summary.txt`, 'utf8');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number,
+              body: `### Terraform plan\n\`${summary.trim()}\``,
+            });
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: ${{ env.TF_DIR }}/plan.cache
+
+  apply:
+    name: Apply
+    needs: plan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production # add required reviewers on this environment = a human approves every apply
+    defaults:
+      run:
+        working-directory: ${{ env.TF_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_PROD }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Init (S3 state backend)
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=intentguard/production.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="use_lockfile=true"
+      - run: terraform apply -var-file=${{ env.TF_VAR_FILE }} -auto-approve
+
+  destroy:
+    name: Destroy (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy'
+    runs-on: ubuntu-latest
+    environment: production-destroy
+    defaults:
+      run:
+        working-directory: ${{ env.TF_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_PROD }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Init (S3 state backend)
+        run: |
+          terraform init \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=intentguard/production.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="use_lockfile=true"
+      - run: terraform destroy -var-file=${{ env.TF_VAR_FILE }} -auto-approve
