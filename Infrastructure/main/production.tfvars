@@ -200,7 +200,8 @@ security_groups = {
 }
 security_group_tags = {}
 security_group_ingress = {
-  "intentguard-app-sg/tcp-80-0-0-0-0-0" = { security_group = "intentguard-app-sg", port = 80, protocol = "tcp", cidr = "0.0.0.0/0" }
+  "intentguard-app-sg/tcp-80-0-0-0-0-0"       = { security_group = "intentguard-app-sg", port = 80, protocol = "tcp", cidr = "0.0.0.0/0" }
   # REPLACE 203.0.113.10/32 with your own public IP (and keep the /32); the key must change with it
   "intentguard-app-sg/tcp-22-203-0-113-10-32" = { security_group = "intentguard-app-sg", port = 22, protocol = "tcp", cidr = "203.0.113.10/32" }
+  "intentguard-demo-sg/tcp-8080-10-0-0-0-16"  = { security_group = "intentguard-demo-sg", port = 8080, protocol = "tcp", cidr = "10.0.0.0/16" }
 }
