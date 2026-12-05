@@ -60,12 +60,15 @@ variable "metadata_http_tokens" {
 }
 
 variable "key_pair_name" {
-  type = string
+  description = "Name of the key pair this module creates from public_key (not needed with existing_key_pair_name)"
+  type        = string
+  default     = null
 }
 
 variable "public_key" {
   description = "OpenSSH public key for the key pair; null creates the instance without a key pair"
   type        = string
+  default     = null
 }
 
 variable "security_group_name" {
@@ -153,4 +156,10 @@ variable "allocate_elastic_ip" {
   description = "true = allocate an Elastic IP and attach it to the instance"
   type        = bool
   default     = false
+}
+
+variable "existing_key_pair_name" {
+  description = "Name of a key pair that already exists (created once and shared by several instances); null = use public_key"
+  type        = string
+  default     = null
 }

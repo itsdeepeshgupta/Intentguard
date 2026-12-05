@@ -30,3 +30,8 @@ output "elastic_ip" {
 output "extra_volume_ids" {
   value = { for name, volume in aws_ebs_volume.extra : name => volume.id }
 }
+
+output "public_ip" {
+  description = "Public address assigned at launch (null when none)"
+  value       = try(aws_instance.instance[0].public_ip, null)
+}

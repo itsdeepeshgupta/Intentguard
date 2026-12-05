@@ -1,238 +1,70 @@
 # IntentGuard Terraform
 
-OpCo AIOPS Celebal Infrastructure as Code
+Infrastructure as code for IntentGuard: one VPC with a public subnet, two EC2 servers, and the supporting
+ECR, Secrets Manager, DynamoDB and S3 resources. There is no domain, no load balancer and no Transit Gateway.
 
-## Overview
+## What Terraform creates
 
-This repository contains the Terraform infrastructure configuration for the Celebal OpCo AIOPS environment. It creates a VPC connected to the EMEA Transit Gateway with private subnets for workload deployment.
+| Area | Resources |
+|---|---|
+| Network | VPC `10.0.0.0/16`, public subnet `10.0.1.0/24`, internet gateway, public route table |
+| Security groups | `intentguard-app-sg` (80 from anywhere, 22 from the admin IP), `intentguard-demo-sg` (empty at first) |
+| App server | EC2 `intentguard-prod-app` (t3.medium, 30 GB gp3) + Elastic IP, IAM role and instance profile (Bedrock, ECR pull, secret read, DynamoDB) |
+| Demo server | EC2 `intentguard-prod-demo` (t3.micro, 8 GB gp3), attached to `intentguard-demo-sg` |
+| Shared | SSH key pair `intentguard-prod-key`, Amazon Linux 2023 AMI looked up by name |
+| Images, data, secrets | ECR repos `intentguard-frontend` and `intentguard-backend`, secret `intentguard-prod/app-config`, DynamoDB tables, S3 bucket |
 
-## Infrastructure Architecture
+The app is reached at `http://<app_server_public_ip>` (see the `app_server_public_ip` output). The server runs the
+frontend, the backend and a small nginx on port 80 (`/api/` and `/auth/` go to the backend, everything else to the
+frontend). `/opt/intentguard/deploy.sh` on the server pulls the latest images and restarts them.
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                    EMEA Transit Gateway                  │
-└────────────────────────┬────────────────────────────────┘
-                         │
-                         │ TGW Attachment
-                         │
-        ┌────────────────▼─────────────────┐
-        │  VPC: 10.10.0.0/26 (64 IPs)   │
-        │   - Usable: 62 IPs               │
-        └────────────────┬─────────────────┘
-                         │
-        ┌────────────────┼────────────────┬──────────────┐
-        │                │                │              │
-    ┌───▼────────┐  ┌────▼────────┐  ┌───▼────────┐
-    │ Private1   │  │ Private2    │  │ Private3   │
-    │ 10.90.12.  │  │ 10.90.12.   │  │ 10.90.12.  │
-    │ 128/27     │  │ 160/28      │  │ 176/28     │
-    │ 32 IPs     │  │ 16 IPs      │  │ 16 IPs     │
-    │ (30 usable)│  │ (14 usable) │  │ (14 usable)│
-    └────────────┘  └─────────────┘  └────────────┘
-         │ AZ-a          │ AZ-b           │ AZ-c
-```
+The demo server exists to show the agent opening a port: a ServiceNow "Open Inbound Port" request makes the agent add
+one line to `security_group_ingress` in `production.tfvars` through a pull request.
 
-## Network Configuration
+## Created by hand before the first run
 
-### VPC Details
-- **VPC CIDR:** `10.10.0.0/26`
-- **Total IP Addresses:** 64
-- **Usable IP Addresses:** 62
-- **Region:** `eu-west-1`
-- **DNS Domain:** `intentguard.net`
-- **DNS Servers:** `10.10.255.1`, `10.10.255.2`, `10.10.255.3`
+| What | Name |
+|---|---|
+| S3 state bucket | set as the `TF_STATE_BUCKET` repository variable |
+| GitHub OIDC IAM role | set as the `AWS_ROLE_PROD` repository secret |
+| SSH key pair (local files) | `intentguard-prod-key` and `.pub`; paste the `.pub` contents into `ssh_public_key` |
 
-### Private Subnets
+## Fill in before applying (marked `REPLACE` in `Infrastructure/main/production.tfvars`)
 
-| Subnet | CIDR | Size | Usable IPs | AZ | Purpose |
-|--------|------|------|------------|----|---------| 
-| Private1 | `10.10.0.0/27` | 32 | 30 | eu-west-1a | Primary Workload |
-| Private2 | `10.10.0.32/28` | 16 | 14 | eu-west-1b | Secondary Workload |
-| Private3 | `10.10.0.48/28` | 16 | 14 | eu-west-1c | Tertiary Workload |
+- `ssh_public_key`: contents of `intentguard-prod-key.pub`
+- the SSH rule in `security_group_ingress`: your own public IP, as `<ip>/32` (the rule key contains the IP too)
+- `BEDROCK_MODEL_ID` in `app_backend_environment`
+- After the first apply: the keys of the secret `intentguard-prod/app-config` (SECRET_KEY, ServiceNow URL and
+  credentials, GitHub token), then push the images and run `/opt/intentguard/deploy.sh`
 
-### Routing
-
-All private subnets have routes configured as follows:
-
-| Destination | Target | Type |
-|-------------|--------|------|
-| `0.0.0.0/0` | EMEA TGW | Transit Gateway |
-
-### Security
-
-- **Security Groups:** Default security group configured with:
-  - Ingress: All internal traffic (TCP/UDP) from self
-  - Ingress: Port 443 (HTTPS) from `10.0.0.0/8`
-  - Egress: All traffic to `0.0.0.0/0`
-
-- **Flow Logs:** Enabled for VPC with CloudWatch integration
-  - Retention: 30 days
-  - Aggregation Interval: 60 seconds
-
-## Infrastructure Components
-
-### VPC Module
-- Terraform AWS VPC module
-- 3 private subnets across 3 availability zones
-- Flow logs with CloudWatch integration
-- DHCP options configured for IntentGuard domain
-
-### RAM Accepter
-- Accepts TGW resource share from EMEA account
-- Maps TGW ID for attachment
-
-### TGW Attachment
-- Attaches VPC to EMEA Transit Gateway
-- DNS support enabled
-- IPv6 support disabled
-- Route table association disabled
-- Route table propagation disabled
-
-### Budget
-- Monthly budget: $500 USD
-- Alert threshold: 85%
-- Recipients: owner@example.com, team@example.com
-
-## Directory Structure
+## Directory structure
 
 ```
 .
 ├── .github/workflows/terraform.yml
-├── README.md
-└── Infrastructure/
-    └── main/
-        ├── backend.tf
-        ├── data.tf
-        ├── main.tf
-        ├── output.tf
-        ├── variables.tf
-        ├── versions-provider.tf
-        ├── production.tfvars
-        └── modules/
-            ├── vpc/
-            │   ├── vpc.tf
-            │   ├── variables.tf
-            │   └── outputs.tf
-            ├── ram_accepter/
-            │   ├── ram_accepter.tf
-            │   ├── variables.tf
-            │   └── output.tf
-            └── tgw_attachment/
-                ├── tgw_attachment.tf
-                ├── variables.tf
-                └── output.tf
+└── Infrastructure/main/
+    ├── main.tf, variables.tf, output.tf, versions-provider.tf, backend.tf
+    ├── production.tfvars
+    ├── templates/app_user_data.sh.tftpl   (what the app server runs at first boot)
+    └── modules/  vpc, ec2, security_group, ecr, secrets_manager, dynamodb, s3
 ```
 
-## Requirements
+## GitHub Actions pipeline
 
-- Terraform >= 1.0
-- AWS Provider
-- Kubernetes Provider
-- Access to EMEA TGW resource share
+`.github/workflows/terraform.yml`:
 
-## Usage
+- **Validate:** `terraform fmt` and `terraform validate`
+- **Plan:** on every pull request to `main`; the create/update/delete counts are commented on the pull request
+- **Apply:** after a merge to `main`, gated by the `production` environment (add required reviewers there)
+- **Destroy:** manual only, gated by the `production-destroy` environment
 
-### Initialize Terraform
+Required repository settings: secret `AWS_ROLE_PROD`, variable `TF_STATE_BUCKET`, and the two environments above.
+
+## Local use
+
 ```bash
 cd Infrastructure/main
-terraform init -backend-config="address=<terraform-backend-url>" \
-                -backend-config="lock_address=<terraform-backend-url>/lock" \
-                -backend-config="unlock_address=<terraform-backend-url>/unlock"
-```
-
-### Plan Deployment
-```bash
+terraform init -backend-config="bucket=<state-bucket>" -backend-config="key=intentguard/production.tfstate" \
+               -backend-config="region=ap-south-1" -backend-config="use_lockfile=true"
 terraform plan -var-file=production.tfvars
 ```
-
-### Apply Configuration
-```bash
-terraform apply -var-file=production.tfvars
-```
-
-## GitHub Actions Pipeline
-
-`.github/workflows/terraform.yml` runs these jobs:
-
-- **Validate:** `terraform fmt` and `terraform validate` (no AWS access needed)
-- **Plan:** `terraform plan` on every pull request to `main`; the create/update/delete counts are commented on the pull request
-- **Apply:** `terraform apply` after a merge to `main`, gated by the `production` environment (add required reviewers there)
-- **Destroy:** manual only (Actions > Run workflow > `destroy`), gated by the `production-destroy` environment
-
-### Required settings (repository > Settings)
-
-- Secret `AWS_ROLE_PROD`: ARN of the IAM role GitHub assumes through OIDC (no long-lived AWS keys)
-- Variable `TF_STATE_BUCKET`: S3 bucket that holds the Terraform state
-- Environments `production` and `production-destroy`, with required reviewers
-
-## Outputs
-
-After successful deployment, the following outputs are available:
-
-- `ram_source_shared_id`: Transit Gateway ID
-
-## Tags
-
-All resources are tagged with:
-- `entity`: `emea-dc`
-- `application-name`: `aws-edge-cel`
-- `project`: `aws-edge-cel`
-- `cost-center`: `cc-000-000`
-
-## Documentation References
-
-- **Celebal OpCo Architecture & Design:** [Google Docs](https://docs.google.com/document/d/REDACTED/edit?tab=t.0)
-
-## Support
-
-For issues or questions, contact:
-- Owner: owner@example.com
-- GIO EMEA Digital Engineering: team@example.com
-
-## License
-
-IntentGuard Internal Use Only
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.

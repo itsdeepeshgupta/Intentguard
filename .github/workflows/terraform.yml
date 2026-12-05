@@ -1,7 +1,6 @@
 name: Terraform
 
-# GitHub Actions version of the old GitLab pipeline:
-#   Validate -> Plan (pull requests) -> Apply (merge to main, after approval) -> Destroy (manual only)
+# Pipeline: Validate -> Plan (pull requests) -> Apply (merge to main, after approval) -> Destroy (manual only)
 
 on:
   pull_request:
@@ -27,7 +26,7 @@ env:
   TF_VERSION: "1.10.5"
   TF_DIR: Infrastructure/main
   TF_VAR_FILE: production.tfvars
-  AWS_REGION: eu-west-1
+  AWS_REGION: ap-south-1
 
 concurrency:
   group: terraform-production # one run at a time against the state

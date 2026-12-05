@@ -68,7 +68,7 @@ resource "aws_instance" "instance" {
   instance_type               = var.instance_type
   subnet_id                   = var.subnet_id
   vpc_security_group_ids      = concat(aws_security_group.security_group[*].id, var.security_group_ids)
-  key_name                    = var.create && var.public_key != null ? aws_key_pair.key_pair[0].key_name : null
+  key_name                    = var.existing_key_pair_name != null ? var.existing_key_pair_name : (var.create && var.public_key != null ? aws_key_pair.key_pair[0].key_name : null)
   associate_public_ip_address = var.associate_public_ip_address
   iam_instance_profile        = var.iam_instance_profile
   monitoring                  = var.monitoring
