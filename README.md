@@ -11,7 +11,7 @@ ECR, Secrets Manager, DynamoDB and S3 resources. There is no domain, no load bal
 | Security groups | `intentguard-app-sg` (80 from anywhere, 22 from the admin IP), `intentguard-demo-sg` (empty at first) |
 | App server | EC2 `intentguard-prod-app` (t3.medium, 30 GB gp3) + Elastic IP, IAM role and instance profile (Bedrock, ECR pull, secret read, DynamoDB) |
 | Demo server | EC2 `intentguard-prod-demo` (t3.micro, 8 GB gp3), attached to `intentguard-demo-sg` |
-| Shared | SSH key pair `intentguard-prod-key`, Amazon Linux 2023 AMI looked up by name |
+| Shared | SSH key pair `intentguard-prod-key`, Ubuntu 24.04 LTS AMI (Canonical) looked up by name; log in as `ubuntu` |
 | Images, data, secrets | ECR repos `intentguard-frontend` and `intentguard-backend`, secret `intentguard-prod/app-config`, DynamoDB tables, S3 bucket |
 
 The app is reached at `http://<app_server_public_ip>` (see the `app_server_public_ip` output). The server runs the
@@ -21,7 +21,12 @@ frontend). `/opt/intentguard/deploy.sh` on the server pulls the latest images an
 The demo server exists to show the agent opening a port: a ServiceNow "Open Inbound Port" request makes the agent add
 one line to `security_group_ingress` in `production.tfvars` through a pull request.
 
-## Created by hand before the first run
+## Created before the first run (one script)
+
+`GITHUB_REPO=<owner>/<repo> ./scripts/bootstrap.sh` (run once with AWS admin credentials) creates the state bucket,
+the GitHub OIDC provider and role, and the SSH key files, then prints the values to set in GitHub. Everything else
+(VPC, servers, security groups, IAM roles of the app, ECR, secret, DynamoDB, S3) is created by `terraform apply`
+through the pipeline.
 
 | What | Name |
 |---|---|
@@ -42,6 +47,7 @@ one line to `security_group_ingress` in `production.tfvars` through a pull reque
 ```
 .
 ├── .github/workflows/terraform.yml
+├── scripts/bootstrap.sh
 └── Infrastructure/main/
     ├── main.tf, variables.tf, output.tf, versions-provider.tf, backend.tf
     ├── production.tfvars
