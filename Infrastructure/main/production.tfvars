@@ -160,7 +160,7 @@ app_backend_environment = [
   { name = "APPLICATIONS_CACHE_SECONDS", value = "800" },
   { name = "CHECKPOINT_TTL_DAYS", value = "30" },
   { name = "SCREENING_ENABLED", value = "true" },
-  { name = "EVIDENCE_SOURCES", value = "aws_api,cloudwatch,cloudtrail" },
+  { name = "EVIDENCE_SOURCES", value = "aws_api,cloudwatch,cloudtrail,terraform_github" },
   { name = "TICKET_BACKEND", value = "servicenow" },
   { name = "BEDROCK_REGION", value = "ap-south-1" },
   # REPLACE: the Bedrock model (or inference profile) id you have access to in this region
