@@ -21,8 +21,7 @@ public_route_table_name = "intentguard-prod-public-rt"
 
 ###########################   SSH KEY PAIR (shared by both servers)   #############################
 ssh_key_pair_name = "intentguard-prod-key"
-# REPLACE: paste the full contents of intentguard-prod-key.pub (the public half only)
-ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPt3u2GA+5SYskplarxsAPvT46lQ5JodWbNStkVguzZJ intentguard-prod-key"
+ssh_public_key    = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPt3u2GA+5SYskplarxsAPvT46lQ5JodWbNStkVguzZJ intentguard-prod-key"
 
 
 ###########################   ECR   #############################
@@ -89,7 +88,7 @@ dynamodb_tables = {
     hash_key       = "task_id"
     hash_key_type  = "S"
     range_key      = "write_index"
-    range_key_type = "N"
+    range_key_type = "S"
     ttl_attribute  = "ttl"
   }
 }
@@ -115,7 +114,7 @@ dynamodb_tags                           = {}
 
 ###########################   S3   #############################
 # AIOps: private access re-applied for agentic-resolver-s3-bucket-01 (INC00354)
-s3_bucket_name         = "intentguard-prod-tfstate-767397962477"
+s3_bucket_name         = "intentguard-prod-data-767397962477"
 s3_force_destroy       = false
 s3_versioning_status   = "Enabled"
 s3_block_public_access = true # true = public access blocked, false = public access allowed
@@ -199,7 +198,6 @@ security_groups = {
 }
 security_group_tags = {}
 security_group_ingress = {
-  "intentguard-app-sg/tcp-80-0-0-0-0-0" = { security_group = "intentguard-app-sg", port = 80, protocol = "tcp", cidr = "0.0.0.0/0" }
-  # REPLACE 49.36.240.172/32 with your own public IP (and keep the /32); the key must change with it
+  "intentguard-app-sg/tcp-80-0-0-0-0-0"        = { security_group = "intentguard-app-sg", port = 80, protocol = "tcp", cidr = "0.0.0.0/0" }
   "intentguard-app-sg/tcp-22-49-36-240-172-32" = { security_group = "intentguard-app-sg", port = 22, protocol = "tcp", cidr = "49.36.240.172/32" }
 }
