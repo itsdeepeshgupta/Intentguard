@@ -11,6 +11,8 @@
 set -euo pipefail
 
 : "${GITHUB_REPO:?Set GITHUB_REPO, for example GITHUB_REPO=deepeshmlgupta/Intentguard}"
+OWNER="${GITHUB_REPO%%/*}"
+REPO="${GITHUB_REPO##*/}"  # newer repositories put numeric ids in the login subject: owner@id/repo@id
 REGION="${AWS_REGION:-ap-south-1}"
 ROLE_NAME="${ROLE_NAME:-intentguard-prod-github-oidc}"
 KEY_NAME="${KEY_NAME:-intentguard-prod-key}"
@@ -58,7 +60,11 @@ TRUST="$(cat <<EOF
         "repo:${GITHUB_REPO}:ref:refs/heads/main",
         "repo:${GITHUB_REPO}:pull_request",
         "repo:${GITHUB_REPO}:environment:production",
-        "repo:${GITHUB_REPO}:environment:production-destroy"
+        "repo:${GITHUB_REPO}:environment:production-destroy",
+        "repo:${OWNER}@*/${REPO}@*:ref:refs/heads/main",
+        "repo:${OWNER}@*/${REPO}@*:pull_request",
+        "repo:${OWNER}@*/${REPO}@*:environment:production",
+        "repo:${OWNER}@*/${REPO}@*:environment:production-destroy"
       ]}
     }
   }]
