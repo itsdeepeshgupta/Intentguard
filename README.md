@@ -77,4 +77,5 @@ terraform plan -var-file=production.tfvars
 
 ## One script for everything
 
- wraps all the steps above;  deletes everything (it asks you to type destroy). See the top-level README.md in the full project.
+`scripts/intentguard.sh up|secret|images|deploy|seed|status|down` wraps all the steps above. `down` deletes everything
+Terraform created (it asks you to type `destroy`); `down --all` also removes the state bucket and the GitHub role.
