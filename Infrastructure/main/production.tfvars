@@ -197,6 +197,7 @@ security_groups = {
   intentguard-demo-sg = { description = "Demo server: empty at first, ports are opened through ServiceNow requests" }
 }
 security_group_tags = {}
+# AIOps: security group rule re-applied for intentguard-demo-sg (RITM0010026)
 security_group_ingress = {
   "intentguard-app-sg/tcp-80-0-0-0-0-0"        = { security_group = "intentguard-app-sg", port = 80, protocol = "tcp", cidr = "0.0.0.0/0" }
   "intentguard-app-sg/tcp-22-49-36-240-172-32" = { security_group = "intentguard-app-sg", port = 22, protocol = "tcp", cidr = "49.36.240.172/32" }
