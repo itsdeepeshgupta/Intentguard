@@ -22,7 +22,7 @@ public_route_table_name = "intentguard-prod-public-rt"
 ###########################   SSH KEY PAIR (shared by both servers)   #############################
 ssh_key_pair_name = "intentguard-prod-key"
 # REPLACE: paste the full contents of intentguard-prod-key.pub (the public half only)
-ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC+WlwmiPTDas5ci8GlkoVghcnfR7ZdPNtCL2aO8AURE2mExLgK9jRU/M1YCX83Uhe/0MYtjsxQZ/Yf8xM7q7dXlRhBq71U0a2zpV5IfFrf1rU0gjy5T01cfnGdruCcnea73tma0wKbezxjdeElFOjI0P5824Qmo9iQ4bFZIb9cy011wwM+BO/yvGxGf0Yb0NDyA6DXE6IKITQ4M6hSjcCQZilnK2/U0cQZrUvLyS5lBNBsyBtj4y1DGtqh0ZdiCgh2MNwIm4TiS/CqYwL3z6nv+WyUxrFjZzcopYgKa5icbOuMCC4IQVdzVbpqMcFPLfUq4Ti5YQX/OOY/n5Raca7Sysz3GWj82zruzPahmBWFY38MDJjXJ//yVzn7VfHBmsXLQ8PKvveakzrKJUyakQUFZO1+hURb7DvxmgIw1Gd4LYNkHmFcBEolVb7OEj8yUZ2/2X/+yJYfTlqUk170ogbEf7rrNynX9DEkvSsB/eHn9VKtb+NGyqSQroVvYYqcxAM= azuread\deepeshgupta@HRM5369"
+ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPt3u2GA+5SYskplarxsAPvT46lQ5JodWbNStkVguzZJ intentguard-prod-key"
 
 
 ###########################   ECR   #############################
@@ -115,7 +115,7 @@ dynamodb_tags                           = {}
 
 ###########################   S3   #############################
 # AIOps: private access re-applied for agentic-resolver-s3-bucket-01 (INC00354)
-s3_bucket_name         = "agentic-resolver-s3-bucket-01"
+s3_bucket_name         = "intentguard-prod-tfstate-767397962477"
 s3_force_destroy       = false
 s3_versioning_status   = "Enabled"
 s3_block_public_access = true # true = public access blocked, false = public access allowed
@@ -163,8 +163,7 @@ app_backend_environment = [
   { name = "EVIDENCE_SOURCES", value = "aws_api,cloudwatch,cloudtrail,terraform_github" },
   { name = "TICKET_BACKEND", value = "servicenow" },
   { name = "BEDROCK_REGION", value = "ap-south-1" },
-  # REPLACE: the Bedrock model (or inference profile) id you have access to in this region
-  { name = "BEDROCK_MODEL_ID", value = "REPLACE_WITH_BEDROCK_MODEL_ID" },
+  { name = "BEDROCK_MODEL_ID", value = "in.anthropic.claude-haiku-4-5-20251001-v1:0" },
   { name = "LLM_ENABLED", value = "true" },
 ]
 
@@ -201,6 +200,6 @@ security_groups = {
 security_group_tags = {}
 security_group_ingress = {
   "intentguard-app-sg/tcp-80-0-0-0-0-0" = { security_group = "intentguard-app-sg", port = 80, protocol = "tcp", cidr = "0.0.0.0/0" }
-  # REPLACE 203.0.113.10/32 with your own public IP (and keep the /32); the key must change with it
-  "intentguard-app-sg/tcp-22-203-0-113-10-32" = { security_group = "intentguard-app-sg", port = 22, protocol = "tcp", cidr = "203.0.113.10/32" }
+  # REPLACE 49.36.240.172/32 with your own public IP (and keep the /32); the key must change with it
+  "intentguard-app-sg/tcp-22-49-36-240-172-32" = { security_group = "intentguard-app-sg", port = 22, protocol = "tcp", cidr = "49.36.240.172/32" }
 }
