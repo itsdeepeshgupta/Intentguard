@@ -22,7 +22,7 @@ public_route_table_name = "intentguard-prod-public-rt"
 ###########################   SSH KEY PAIR (shared by both servers)   #############################
 ssh_key_pair_name = "intentguard-prod-key"
 # REPLACE: paste the full contents of intentguard-prod-key.pub (the public half only)
-ssh_public_key = "REPLACE_WITH_CONTENTS_OF_intentguard-prod-key.pub"
+ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC+WlwmiPTDas5ci8GlkoVghcnfR7ZdPNtCL2aO8AURE2mExLgK9jRU/M1YCX83Uhe/0MYtjsxQZ/Yf8xM7q7dXlRhBq71U0a2zpV5IfFrf1rU0gjy5T01cfnGdruCcnea73tma0wKbezxjdeElFOjI0P5824Qmo9iQ4bFZIb9cy011wwM+BO/yvGxGf0Yb0NDyA6DXE6IKITQ4M6hSjcCQZilnK2/U0cQZrUvLyS5lBNBsyBtj4y1DGtqh0ZdiCgh2MNwIm4TiS/CqYwL3z6nv+WyUxrFjZzcopYgKa5icbOuMCC4IQVdzVbpqMcFPLfUq4Ti5YQX/OOY/n5Raca7Sysz3GWj82zruzPahmBWFY38MDJjXJ//yVzn7VfHBmsXLQ8PKvveakzrKJUyakQUFZO1+hURb7DvxmgIw1Gd4LYNkHmFcBEolVb7OEj8yUZ2/2X/+yJYfTlqUk170ogbEf7rrNynX9DEkvSsB/eHn9VKtb+NGyqSQroVvYYqcxAM= azuread\deepeshgupta@HRM5369"
 
 
 ###########################   ECR   #############################

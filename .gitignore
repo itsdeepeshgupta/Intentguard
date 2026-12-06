@@ -7,3 +7,6 @@ tfplan.json
 .terraformrc
 *.auto.tfvars
 .env
+.local/
+intentguard-prod-key*
+*.pem

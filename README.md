@@ -74,3 +74,7 @@ terraform init -backend-config="bucket=<state-bucket>" -backend-config="key=inte
                -backend-config="region=ap-south-1" -backend-config="use_lockfile=true"
 terraform plan -var-file=production.tfvars
 ```
+
+## One script for everything
+
+ wraps all the steps above;  deletes everything (it asks you to type destroy). See the top-level README.md in the full project.
