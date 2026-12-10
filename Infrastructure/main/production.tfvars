@@ -201,6 +201,7 @@ security_group_ingress = {
   "intentguard-app-sg/tcp-80-0-0-0-0-0"        = { security_group = "intentguard-app-sg", port = 80, protocol = "tcp", cidr = "0.0.0.0/0" }
   "intentguard-app-sg/tcp-22-49-36-241-139-32" = { security_group = "intentguard-app-sg", port = 22, protocol = "tcp", cidr = "49.36.241.139/32" }
   "intentguard-demo-sg/tcp-8080-10-0-0-0-16"   = { security_group = "intentguard-demo-sg", port = 8080, protocol = "tcp", cidr = "10.0.0.0/16" }
+  "intentguard-demo-sg/tcp-9090-10-0-0-0-16"   = { security_group = "intentguard-demo-sg", port = 9090, protocol = "tcp", cidr = "10.0.0.0/16" }
 }
 
 ##### IAM USERS (UC-06) #####
