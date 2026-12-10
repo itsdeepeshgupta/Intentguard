@@ -94,6 +94,16 @@ module "security_groups" {
   tags          = var.security_group_tags
 }
 
+##### IAM USERS (UC-06) #####
+# An "IAM User Onboarding" request adds ONE line to iam_users in the .tfvars file: the user and its one group.
+# Groups (and the managed policies they carry) are only ever defined by people, in iam_groups.
+
+module "iam_users" {
+  source = "./modules/iam_users"
+  groups = var.iam_groups
+  users  = var.iam_users
+}
+
 ##### SSH KEY PAIR (one key, used by both servers) #####
 
 resource "aws_key_pair" "main" {
@@ -207,6 +217,16 @@ resource "aws_iam_role_policy" "app" {
           "ec2:DescribeSecurityGroups",
           "ec2:DescribeNetworkInterfaces",
           "ec2:RebootInstances",
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "IAMUserInvestigation"
+        Effect = "Allow"
+        Action = [
+          "iam:GetUser",
+          "iam:ListGroupsForUser",
+          "iam:GetGroup",
         ]
         Resource = "*"
       },

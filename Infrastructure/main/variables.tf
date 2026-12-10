@@ -169,3 +169,16 @@ variable "demo_security_group_name" {
   description = "Key in security_groups that is attached to the demo server"
   type        = string
 }
+
+variable "iam_groups" {
+  description = "Groups an onboarded IAM user may join, keyed by name, each with the managed policy ARNs it carries"
+  type        = map(list(string))
+  default     = {}
+}
+variable "iam_users" {
+  description = "IAM users onboarded through ServiceNow, one line each with its one group (the agent adds a user here)"
+  type = map(object({
+    group = string
+  }))
+  default = {}
+}

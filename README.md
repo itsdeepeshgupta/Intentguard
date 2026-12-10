@@ -3,6 +3,8 @@
 Infrastructure as code for IntentGuard: one VPC with a public subnet, two EC2 servers, and the supporting
 ECR, Secrets Manager, DynamoDB and S3 resources. There is no domain, no load balancer and no Transit Gateway.
 
+Setting it up in a different AWS account? Follow [NEW_AWS_ACCOUNT.md](NEW_AWS_ACCOUNT.md).
+
 ## What Terraform creates
 
 | Area | Resources |

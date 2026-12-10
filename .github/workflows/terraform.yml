@@ -80,9 +80,10 @@ jobs:
           terraform show -json plan.cache > tfplan-full.json
           jq -r '([.resource_changes[]?.change.actions] | flatten) as $a
                  | "create: \($a|map(select(.=="create"))|length), update: \($a|map(select(.=="update"))|length), delete: \($a|map(select(.=="delete"))|length)"' tfplan-full.json | tee summary.txt
-          # What IntentGuard verifies ("exactly and only"): every change, and the values of inbound rules only
+          # What IntentGuard verifies ("exactly and only"): every change, and the values of inbound rules and IAM users
           jq '{resource_changes: [.resource_changes[]? | {address, type, actions: .change.actions,
-                after: (if .type == "aws_vpc_security_group_ingress_rule" then .change.after else null end)}]}' \
+                after: (if (.type == "aws_vpc_security_group_ingress_rule" or .type == "aws_iam_user"
+                            or .type == "aws_iam_user_group_membership") then .change.after else null end)}]}' \
             tfplan-full.json > tfplan.json
           rm tfplan-full.json
       - name: Comment the summary on the pull request

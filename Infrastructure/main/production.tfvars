@@ -202,3 +202,16 @@ security_group_ingress = {
   "intentguard-app-sg/tcp-22-49-36-240-172-32" = { security_group = "intentguard-app-sg", port = 22, protocol = "tcp", cidr = "49.36.240.172/32" }
   "intentguard-demo-sg/tcp-8080-10-0-0-0-16"   = { security_group = "intentguard-demo-sg", port = 8080, protocol = "tcp", cidr = "10.0.0.0/16" }
 }
+
+##### IAM USERS (UC-06) #####
+# Groups an onboarded user may join. Keep these names in step with IAM_ALLOWED_GROUPS in the backend .env and with
+# the iam_group choices of the ServiceNow "IAM User Onboarding" catalog item.
+iam_groups = {
+  "intentguard-readonly" = ["arn:aws:iam::aws:policy/ReadOnlyAccess"]
+  "intentguard-support"  = ["arn:aws:iam::aws:policy/AWSSupportAccess"]
+  "intentguard-billing"  = ["arn:aws:iam::aws:policy/job-function/Billing"]
+}
+
+# One line per user, added by the agent after approval: "alice" = { group = "intentguard-readonly" }
+iam_users = {
+}
