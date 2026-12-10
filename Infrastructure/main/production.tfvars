@@ -214,4 +214,5 @@ iam_groups = {
 
 # One line per user, added by the agent after approval: "alice" = { group = "intentguard-readonly" }
 iam_users = {
+  "deepesh.gupta" = { group = "intentguard-support" }
 }
